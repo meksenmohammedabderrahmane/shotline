@@ -24,6 +24,7 @@ import {
 } from '../edit/params';
 import { editEffect, exportEdited, loadImage, resizeImage } from '../edit/render';
 import { editUniforms } from '../edit/shader';
+import { useEdges } from './edges';
 import { Slider } from './Slider';
 
 export type Photo = { uri: string; width: number; height: number };
@@ -63,12 +64,18 @@ const AI_ERRORS: Partial<Record<AnalyzerErrorKind, string>> = {
   timeout: 'AI too slow',
 };
 
-const TOP = 54;
-const PANEL_HEIGHT = 330;
+/** iOS spacing; Android uses the real system bar insets (see edges.ts). */
+const IOS_TOP = 54;
+const PANEL_BODY = 300;
+const IOS_PANEL_PAD = 30;
 const AI_TIMEOUT_MS = 20000;
 
 export function EditorScreen({ photo, apiKey, aiOffReason, onClose }: Props) {
   const { width: screenW, height: screenH } = useWindowDimensions();
+  const edges = useEdges();
+  const top = edges.top(IOS_TOP, 8);
+  const panelPad = edges.bottom(IOS_PANEL_PAD, 12);
+  const panelHeight = PANEL_BODY + panelPad;
   const [image, setImage] = useState<SkImage | null>(null);
   const [preview, setPreview] = useState<SkImage | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -82,7 +89,7 @@ export function EditorScreen({ photo, apiKey, aiOffReason, onClose }: Props) {
   const touched = useRef(false);
 
   // Box the preview fits into.
-  const box = fitSize(photo.width, photo.height, screenW - 16, screenH - TOP - 48 - PANEL_HEIGHT);
+  const box = fitSize(photo.width, photo.height, screenW - 16, screenH - top - 48 - panelHeight);
 
   // Load the photo and make a screen-resolution copy for the live preview.
   useEffect(() => {
@@ -205,7 +212,7 @@ export function EditorScreen({ photo, apiKey, aiOffReason, onClose }: Props) {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { marginTop: top }]}>
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button">
           <Text style={styles.topButton}>Close</Text>
         </Pressable>
@@ -225,7 +232,7 @@ export function EditorScreen({ photo, apiKey, aiOffReason, onClose }: Props) {
       </View>
 
       <Pressable
-        style={[styles.previewBox, { height: screenH - TOP - 48 - PANEL_HEIGHT }]}
+        style={[styles.previewBox, { height: screenH - top - 48 - panelHeight }]}
         onPressIn={() => setComparing(true)}
         onPressOut={() => setComparing(false)}
         accessibilityLabel="Press and hold to see the original"
@@ -245,7 +252,7 @@ export function EditorScreen({ photo, apiKey, aiOffReason, onClose }: Props) {
         )}
       </Pressable>
 
-      <View style={[styles.panel, { height: PANEL_HEIGHT }]}>
+      <View style={[styles.panel, { height: panelHeight, paddingBottom: panelPad }]}>
         <View style={styles.aiRow}>
           {ai.status === 'working' && <ActivityIndicator size="small" color="#ffd60a" />}
           <Text style={[styles.aiText, ai.status === 'done' && styles.aiDone]} numberOfLines={1}>
@@ -317,7 +324,6 @@ export function EditorScreen({ photo, apiKey, aiOffReason, onClose }: Props) {
 const styles = StyleSheet.create({
   screen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' },
   topBar: {
-    marginTop: TOP,
     height: 40,
     paddingHorizontal: 20,
     flexDirection: 'row',
@@ -328,7 +334,7 @@ const styles = StyleSheet.create({
   topTitle: { color: '#aaa', fontSize: 15, fontWeight: '600' },
   previewBox: { alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   muted: { color: '#888', fontSize: 15 },
-  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: 30, backgroundColor: '#0d0d0d' },
+  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#0d0d0d' },
   aiRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 12, height: 44 },
   aiText: { flex: 1, color: '#aaa', fontSize: 14, fontWeight: '600' },
   aiDone: { color: '#34c759' },

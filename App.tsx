@@ -2,6 +2,7 @@ import { File } from 'expo-file-system';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { setAndroidMaxZoom } from './src/camera/zoom';
 
@@ -104,37 +105,39 @@ export default function App() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <CameraScreen
-        paused={photo !== null || overlay !== null}
-        onPhoto={setPhoto}
-        apiKey={apiKey}
-        aiFraming={prefs.aiFraming}
-        onToggleFraming={() => setPrefs({ ...prefs, aiFraming: !prefs.aiFraming })}
-        onOpenSettings={() => setOverlay('settings')}
-      />
-      {photo && (
-        <EditorScreen
-          photo={photo}
-          apiKey={prefs.aiEdit ? apiKey : null}
-          aiOffReason={apiKey ? 'disabled' : 'no_key'}
-          onClose={closeEditor}
-        />
-      )}
-      {overlay === 'settings' && (
-        <SettingsScreen
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <CameraScreen
+          paused={photo !== null || overlay !== null}
+          onPhoto={setPhoto}
           apiKey={apiKey}
-          prefs={prefs}
-          onPrefs={setPrefs}
-          onChangeKey={() => setOverlay({ key: 'change' })}
-          onRemoveKey={removeKey}
-          onClose={() => setOverlay(null)}
+          aiFraming={prefs.aiFraming}
+          onToggleFraming={() => setPrefs({ ...prefs, aiFraming: !prefs.aiFraming })}
+          onOpenSettings={() => setOverlay('settings')}
         />
-      )}
-      {overlay !== null && overlay !== 'settings' && (
-        <KeyScreen mode={overlay.key} onSaved={keySaved} onDismiss={keyDismissed} />
-      )}
-      <StatusBar style="light" />
-    </View>
+        {photo && (
+          <EditorScreen
+            photo={photo}
+            apiKey={prefs.aiEdit ? apiKey : null}
+            aiOffReason={apiKey ? 'disabled' : 'no_key'}
+            onClose={closeEditor}
+          />
+        )}
+        {overlay === 'settings' && (
+          <SettingsScreen
+            apiKey={apiKey}
+            prefs={prefs}
+            onPrefs={setPrefs}
+            onChangeKey={() => setOverlay({ key: 'change' })}
+            onRemoveKey={removeKey}
+            onClose={() => setOverlay(null)}
+          />
+        )}
+        {overlay !== null && overlay !== 'settings' && (
+          <KeyScreen mode={overlay.key} onSaved={keySaved} onDismiss={keyDismissed} />
+        )}
+        <StatusBar style="light" />
+      </View>
+    </SafeAreaProvider>
   );
 }

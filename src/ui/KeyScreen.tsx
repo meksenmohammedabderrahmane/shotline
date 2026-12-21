@@ -19,6 +19,7 @@ import {
 import { checkApiKey } from '../ai/gemini';
 import { toAnalyzerError } from '../ai/types';
 import { normalizeKey } from '../storage/settings';
+import { useEdges } from './edges';
 import { LINKS, PRIVACY_NOTE } from './links';
 
 type Props = {
@@ -43,6 +44,7 @@ function errorMessage(kind: string): string {
 }
 
 export function KeyScreen({ mode, onSaved, onDismiss }: Props) {
+  const edges = useEdges();
   const [input, setInput] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +82,10 @@ export function KeyScreen({ mode, onSaved, onDismiss }: Props) {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: edges.top(80, 32), paddingBottom: edges.bottom(48, 24) }]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={styles.title}>Bring your own free AI key</Text>
         <Text style={styles.body}>
           Shotline uses Google Gemini to find your shot and edit your photos. You use your own free API key. It is
@@ -153,7 +158,7 @@ export function KeyScreen({ mode, onSaved, onDismiss }: Props) {
 
 const styles = StyleSheet.create({
   screen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' },
-  content: { paddingHorizontal: 24, paddingTop: 80, paddingBottom: 48 },
+  content: { paddingHorizontal: 24 },
   title: { color: '#fff', fontSize: 26, fontWeight: '700', marginBottom: 12 },
   body: { color: '#bbb', fontSize: 16, lineHeight: 22 },
   steps: { marginTop: 20, gap: 8 },

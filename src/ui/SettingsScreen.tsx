@@ -5,6 +5,7 @@ import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Te
 
 import { GEMINI_MODEL } from '../config';
 import { ANDROID_MAX_ZOOM_STEPS, type Prefs, maskKey } from '../storage/settings';
+import { useEdges } from './edges';
 import { LINKS, PRIVACY_NOTE } from './links';
 
 type Props = {
@@ -23,6 +24,7 @@ export function SettingsScreen({ apiKey, prefs, onPrefs, onChangeKey, onRemoveKe
       { text: 'Remove', style: 'destructive', onPress: onRemoveKey },
     ]);
 
+  const edges = useEdges();
   const zoom = prefs.androidMaxZoom;
   const lower = [...ANDROID_MAX_ZOOM_STEPS].reverse().find((s) => s < zoom);
   const higher = ANDROID_MAX_ZOOM_STEPS.find((s) => s > zoom);
@@ -32,14 +34,14 @@ export function SettingsScreen({ apiKey, prefs, onPrefs, onChangeKey, onRemoveKe
 
   return (
     <View style={styles.screen}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { marginTop: edges.top(54, 8) }]}>
         <Text style={styles.title}>Settings</Text>
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button">
           <Text style={styles.done}>Done</Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: edges.bottom(48, 24) }]}>
         <Text style={styles.section}>Gemini API key</Text>
         <View style={styles.card}>
           <View style={styles.row}>
@@ -159,7 +161,6 @@ const styles = StyleSheet.create({
   stepValue: { color: '#fff', fontSize: 16, fontWeight: '600', minWidth: 44, textAlign: 'center' },
   screen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' },
   topBar: {
-    marginTop: 54,
     height: 44,
     paddingHorizontal: 20,
     flexDirection: 'row',
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
   },
   title: { color: '#fff', fontSize: 22, fontWeight: '700' },
   done: { color: '#ffd60a', fontSize: 17, fontWeight: '700' },
-  content: { paddingHorizontal: 16, paddingBottom: 48 },
+  content: { paddingHorizontal: 16 },
   section: { color: '#888', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginTop: 22, marginBottom: 8, marginLeft: 4 },
   card: { backgroundColor: '#111', borderRadius: 12, padding: 14 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

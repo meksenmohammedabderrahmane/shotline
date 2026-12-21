@@ -9,6 +9,7 @@ import { Aspect, nextAspect } from '../camera/aspect';
 import { takePhoto } from '../camera/capture';
 import { boxHalf, zoomForHalf } from '../camera/guide';
 import { computePreviewRect } from '../camera/previewLayout';
+import { useEdges } from './edges';
 import { useAnimatedZoom, zoomPlatform } from '../camera/useAnimatedZoom';
 import { useGuide } from '../camera/useGuide';
 import { useStartupZoomFix } from '../camera/useStartupZoomFix';
@@ -38,7 +39,10 @@ export function CameraScreen({ paused, onPhoto, apiKey, aiFraming, onToggleFrami
   const { multiplier, zoom, animateTo } = useAnimatedZoom();
   const [aspect, setAspect] = useState<Aspect>(DEFAULT_ASPECT);
   const { width, height } = useWindowDimensions();
-  const preview = computePreviewRect(width, height, aspect);
+  const edges = useEdges();
+  // Android: lay the preview out between the system bars (zero on iOS).
+  const inner = computePreviewRect(width, height - edges.bars.top - edges.bars.bottom, aspect);
+  const preview = { ...inner, top: inner.top + edges.bars.top };
   /** Dev only: raw CameraView zoom set by the calibrator, or null when off. */
   const [calZoom, setCalZoom] = useState<number | null>(null);
   const cameraZoom = calZoom ?? zoom;
@@ -203,7 +207,7 @@ export function CameraScreen({ paused, onPhoto, apiKey, aiFraming, onToggleFrami
       </View>
 
       {/* Bottom area: tip, zoom suggestion, zoom presets, shutter. */}
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, { bottom: edges.bottom(34, 16) }]}>
         {phase === 'framed' && guide.suggestion && (
           <Text style={styles.tipText} numberOfLines={2}>
             {guide.suggestion.tip}
@@ -318,7 +322,7 @@ const styles = StyleSheet.create({
   },
   pillActive: { backgroundColor: 'rgba(255,214,10,0.45)' },
   pillText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 34, alignItems: 'center', gap: 14 },
+  bottom: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 14 },
   tipText: {
     color: '#34c759',
     fontSize: 17,
