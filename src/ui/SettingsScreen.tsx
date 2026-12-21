@@ -1,10 +1,10 @@
 /**
- * Settings: the API key, AI on/off switches, privacy note. Nothing else.
+ * Settings: the API key, AI on/off switches, Android camera zoom, privacy note.
  */
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { GEMINI_MODEL } from '../config';
-import { type Prefs, maskKey } from '../storage/settings';
+import { ANDROID_MAX_ZOOM_STEPS, type Prefs, maskKey } from '../storage/settings';
 import { LINKS, PRIVACY_NOTE } from './links';
 
 type Props = {
@@ -22,6 +22,13 @@ export function SettingsScreen({ apiKey, prefs, onPrefs, onChangeKey, onRemoveKe
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: onRemoveKey },
     ]);
+
+  const zoom = prefs.androidMaxZoom;
+  const lower = [...ANDROID_MAX_ZOOM_STEPS].reverse().find((s) => s < zoom);
+  const higher = ANDROID_MAX_ZOOM_STEPS.find((s) => s > zoom);
+  const setZoom = (value: number | undefined) => {
+    if (value !== undefined) onPrefs({ ...prefs, androidMaxZoom: value });
+  };
 
   return (
     <View style={styles.screen}>
@@ -80,6 +87,42 @@ export function SettingsScreen({ apiKey, prefs, onPrefs, onChangeKey, onRemoveKe
           {!apiKey && <Text style={[styles.note, styles.warn]}>Add a key to use AI features.</Text>}
         </View>
 
+        {Platform.OS === 'android' && (
+          <>
+            <Text style={styles.section}>Camera</Text>
+            <View style={styles.card}>
+              <View style={styles.row}>
+                <Text style={styles.label}>Max zoom</Text>
+                <View style={styles.stepper}>
+                  <Pressable
+                    style={[styles.stepButton, lower === undefined && styles.stepDisabled]}
+                    onPress={() => setZoom(lower)}
+                    disabled={lower === undefined}
+                    accessibilityRole="button"
+                    accessibilityLabel="Lower max zoom"
+                  >
+                    <Text style={styles.stepText}>−</Text>
+                  </Pressable>
+                  <Text style={styles.stepValue}>{zoom}x</Text>
+                  <Pressable
+                    style={[styles.stepButton, higher === undefined && styles.stepDisabled]}
+                    onPress={() => setZoom(higher)}
+                    disabled={higher === undefined}
+                    accessibilityRole="button"
+                    accessibilityLabel="Raise max zoom"
+                  >
+                    <Text style={styles.stepText}>+</Text>
+                  </Pressable>
+                </View>
+              </View>
+              <Text style={styles.note}>
+                Android doesn't tell apps how far the camera zooms. Tap 2x on the camera screen and compare with your
+                phone's camera app at 2x. Shotline looks more zoomed in: raise this. Less zoomed in: lower it.
+              </Text>
+            </View>
+          </>
+        )}
+
         <Text style={styles.section}>Privacy</Text>
         <View style={styles.card}>
           <Text style={styles.body}>{PRIVACY_NOTE}</Text>
@@ -102,6 +145,18 @@ export function SettingsScreen({ apiKey, prefs, onPrefs, onChangeKey, onRemoveKe
 }
 
 const styles = StyleSheet.create({
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#2a2a2a',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDisabled: { opacity: 0.35 },
+  stepText: { color: '#fff', fontSize: 20, fontWeight: '600' },
+  stepValue: { color: '#fff', fontSize: 16, fontWeight: '600', minWidth: 44, textAlign: 'center' },
   screen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' },
   topBar: {
     marginTop: 54,

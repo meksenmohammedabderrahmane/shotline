@@ -7,6 +7,8 @@
  */
 import * as SecureStore from 'expo-secure-store';
 
+import { ZOOM } from '../config';
+
 const KEY_ITEM = 'shotline.geminiApiKey';
 const PREFS_ITEM = 'shotline.prefs';
 
@@ -17,17 +19,33 @@ export type Prefs = {
   aiEdit: boolean;
   /** The key screen was shown once (saved or skipped). */
   onboarded: boolean;
+  /** Android only: the phone's max camera zoom ratio (see zoom.ts). */
+  androidMaxZoom: number;
 };
 
-export const DEFAULT_PREFS: Prefs = { aiFraming: true, aiEdit: true, onboarded: false };
+/** Choices offered for androidMaxZoom. */
+export const ANDROID_MAX_ZOOM_STEPS = [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 50, 100] as const;
+
+export const DEFAULT_PREFS: Prefs = {
+  aiFraming: true,
+  aiEdit: true,
+  onboarded: false,
+  androidMaxZoom: ZOOM.android.maxRatio,
+};
 
 /** Parse stored prefs; unknown or broken values fall back to defaults. */
 export function parsePrefs(raw: string | null): Prefs {
   if (!raw) return { ...DEFAULT_PREFS };
   try {
     const v = JSON.parse(raw) as Partial<Record<keyof Prefs, unknown>>;
-    const pick = (k: keyof Prefs) => (typeof v[k] === 'boolean' ? (v[k] as boolean) : DEFAULT_PREFS[k]);
-    return { aiFraming: pick('aiFraming'), aiEdit: pick('aiEdit'), onboarded: pick('onboarded') };
+    const pick = (k: 'aiFraming' | 'aiEdit' | 'onboarded') =>
+      typeof v[k] === 'boolean' ? (v[k] as boolean) : DEFAULT_PREFS[k];
+    const zoom = v.androidMaxZoom;
+    const androidMaxZoom =
+      typeof zoom === 'number' && Number.isFinite(zoom) && zoom >= 2 && zoom <= 100
+        ? zoom
+        : DEFAULT_PREFS.androidMaxZoom;
+    return { aiFraming: pick('aiFraming'), aiEdit: pick('aiEdit'), onboarded: pick('onboarded'), androidMaxZoom };
   } catch {
     return { ...DEFAULT_PREFS };
   }

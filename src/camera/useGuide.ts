@@ -62,7 +62,7 @@ type Options = {
 };
 
 const LENS_PARAMS = { equivFocalMm: LENS.mainEquivFocalMm };
-const zoomModel = modelFor(zoomPlatform);
+const zoomModel = () => modelFor(zoomPlatform);
 const BRAIN_TICK_MS = 80;
 
 function haptic(kind: 'found' | 'align' | 'framed') {
@@ -151,7 +151,7 @@ export function useGuide({ cameraRef, cameraReady, enabled, analyzer, aspect, zo
 
       failures.current = 0;
       retryAt.current = 0;
-      const finalZoom = clampMultiplier(scanZoom * suggestion.idealZoomFactor, zoomModel);
+      const finalZoom = clampMultiplier(scanZoom * suggestion.idealZoomFactor, zoomModel());
       setScan(
         buildScanResult({ suggestion, aspect: scanAspect, scanZoom, finalZoom, lens: LENS_PARAMS, now: Date.now() }),
       );
@@ -284,7 +284,7 @@ export function useGuide({ cameraRef, cameraReady, enabled, analyzer, aspect, zo
     (multiplier: number) => {
       const r = resultRef.current;
       if (!r) return;
-      const finalZoom = clampMultiplier(multiplier, zoomModel);
+      const finalZoom = clampMultiplier(multiplier, zoomModel());
       setScan({ ...r, finalZoom });
       if (phaseRef.current !== 'guiding') setPhase('guiding');
     },

@@ -88,7 +88,7 @@ The model is the single constant `GEMINI_MODEL` in `src/config.ts`. Change it th
 - **The IPA is unsigned.** GitHub Actions builds it (`.github/workflows/ios-ipa.yml`); AltStore or Sideloadly signs it on install. The APK is built and signed by `.github/workflows/android-apk.yml`.
 - **Zoom** is calibrated for an iPhone Pro in Expo Go, from 1x to 3x. Other phones may need recalibration (`ZOOM` in `src/config.ts`; a dev-only **CAL** button helps measure).
 - **Gyro tracking** drifts slowly; a guide expires after 60 seconds. If the box moves the wrong way on your phone, flip `MOTION.flipYaw` / `flipPitch` in `src/config.ts`.
-- **Android** builds but is not yet tested on a device. Zoom assumes the phone's maximum zoom is 8x (`ZOOM.android` in `src/config.ts`), so suggested zoom levels may be off.
+- **Android** builds but is not yet tested on a device. Android doesn't tell apps how far the camera zooms, so set it once in **Settings → Camera → Max zoom**: compare Shotline's 2x with your camera app's 2x and adjust until they match (default 8x). The framing guide needs a gyroscope; on phones without one, Scan says so.
 - The free Gemini tier has rate limits; Shotline waits and shows a countdown when it hits one.
 
 ## License

@@ -6,9 +6,10 @@
  * Uses DeviceMotion. Axis mapping from expo-sensors SDK 58 native source:
  *   rotationRate (deg/s, bias-corrected)  iOS: alpha = z, beta = y, gamma = x
  *                                         Android: alpha = x, beta = y, gamma = z
- *   accelerationIncludingGravity (m/s²)   iOS: (userAcceleration + gravity) * g,
- *                                         gravity points down. Android reports
- *                                         the opposite sign.
+ *   accelerationIncludingGravity (m/s²)   iOS: (userAcceleration + gravity) * g.
+ *                                         Android: accelerometer - 2 * gravity.
+ *                                         Both point down when upright
+ *                                         (y = -9.8), so no sign change.
  * Yaw is rotation about the device's y axis (vertical in portrait), pitch about x.
  *
  * Values live in refs (no re-render per sample); `tick` bumps once per sample
@@ -22,7 +23,6 @@ import { MOTION } from '../config';
 import { Level, levelFromGravity, smoothVector } from './level';
 
 const DEG = Math.PI / 180;
-const GRAVITY_SIGN = Platform.OS === 'android' ? -1 : 1;
 
 export function useMotion(live: boolean) {
   const yaw = useRef(0);
@@ -57,8 +57,7 @@ export function useMotion(live: boolean) {
           lastTs.current = now;
           const a = m.accelerationIncludingGravity;
           if (a) {
-            const g = { x: a.x * GRAVITY_SIGN, y: a.y * GRAVITY_SIGN, z: a.z * GRAVITY_SIGN };
-            gravity.current = smoothVector(gravity.current, g, MOTION.levelSmoothing);
+            gravity.current = smoothVector(gravity.current, { x: a.x, y: a.y, z: a.z }, MOTION.levelSmoothing);
           }
           if (liveRef.current) setTick((t) => (t + 1) % 1_000_000);
         });

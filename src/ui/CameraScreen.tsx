@@ -19,9 +19,6 @@ import { GuideOverlay } from './GuideOverlay';
 import { StatusChip, formatZoom } from './StatusChip';
 import { ZoomCalibrator } from './ZoomCalibrator';
 
-const zoomModel = modelFor(zoomPlatform);
-const MIN_ZOOM = minMultiplier(zoomModel);
-const MAX_ZOOM = Math.min(maxMultiplier(zoomModel), ZOOM.maxSuggestedMultiplier);
 
 type Props = {
   /** The editor is open on top: stop the camera and the guide. */
@@ -121,6 +118,9 @@ export function CameraScreen({ paused, onPhoto, apiKey, aiFraming, onToggleFrami
     );
   }
 
+  const zoomModel = modelFor(zoomPlatform);
+  const minZoom = minMultiplier(zoomModel);
+  const maxZoom = Math.min(maxMultiplier(zoomModel), ZOOM.maxSuggestedMultiplier);
   const guideActive = phase === 'guiding' || phase === 'zooming' || phase === 'framed';
   const finalZoom = guideActive ? guide.status.finalZoom : undefined;
   // Extra zoom chip for the suggested zoom when it is not one of the presets.
@@ -131,7 +131,12 @@ export function CameraScreen({ paused, onPhoto, apiKey, aiFraming, onToggleFrami
       ? { label: 'Cancel', onPress: guide.cancel }
       : guideActive
         ? { label: 'Rescan', onPress: guide.scan }
-        : { label: 'Scan', onPress: guide.scan };
+        : {
+            label: 'Scan',
+            onPress: guide.motionAvailable
+              ? guide.scan
+              : () => setToast('The framing guide needs a gyroscope, and this phone has none'),
+          };
 
   return (
     <View style={styles.fill}>
@@ -153,7 +158,7 @@ export function CameraScreen({ paused, onPhoto, apiKey, aiFraming, onToggleFrami
           geometry={guide.geometry}
           level={guide.level}
           subjectLabel={guide.suggestion?.subject ?? null}
-          halfRange={[boxHalf(multiplier, MAX_ZOOM), boxHalf(multiplier, MIN_ZOOM)]}
+          halfRange={[boxHalf(multiplier, maxZoom), boxHalf(multiplier, minZoom)]}
           onResizeStart={onResizeStart}
           onResizeEnd={onResizeEnd}
         />

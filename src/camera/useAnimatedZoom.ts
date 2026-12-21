@@ -12,14 +12,14 @@ import {
 } from './zoom';
 
 export const zoomPlatform: ZoomPlatform = Platform.OS === 'android' ? 'android' : 'ios';
-const model = modelFor(zoomPlatform);
+const model = () => modelFor(zoomPlatform);
 
 /**
  * Holds the current zoom multiplier (starts at 1x, the wide lens) and animates
  * it toward a target. Returns the CameraView `zoom` value (0..1) ready to pass as a prop.
  */
 export function useAnimatedZoom() {
-  const [multiplier, setMultiplier] = useState(() => clampMultiplier(1, model));
+  const [multiplier, setMultiplier] = useState(() => clampMultiplier(1, model()));
   const current = useRef(multiplier);
   const frame = useRef<number | null>(null);
 
@@ -34,7 +34,7 @@ export function useAnimatedZoom() {
     (target: number) => {
       cancel();
       const from = current.current;
-      const to = clampMultiplier(target, model);
+      const to = clampMultiplier(target, model());
       const start = Date.now();
       const step = () => {
         const t = (Date.now() - start) / ZOOM.animationMs;
@@ -52,7 +52,7 @@ export function useAnimatedZoom() {
 
   return {
     multiplier,
-    zoom: multiplierToZoom(multiplier, model),
+    zoom: multiplierToZoom(multiplier, model()),
     animateTo,
   };
 }

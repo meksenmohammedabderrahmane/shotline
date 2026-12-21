@@ -9,7 +9,15 @@ describe('settings', () => {
       aiFraming: false,
       aiEdit: true,
       onboarded: true,
+      androidMaxZoom: 8,
     });
+  });
+
+  it('keeps a valid Android max zoom and rejects bad ones', () => {
+    expect(parsePrefs('{"androidMaxZoom":15}').androidMaxZoom).toBe(15);
+    for (const bad of ['1', '0', '500', '"10"', 'null']) {
+      expect(parsePrefs(`{"androidMaxZoom":${bad}}`).androidMaxZoom).toBe(8);
+    }
   });
 
   it('cleans pasted keys', () => {

@@ -5,7 +5,9 @@ import {
   interpolateMultiplier,
   maxMultiplier,
   minMultiplier,
+  modelFor,
   multiplierToZoom,
+  setAndroidMaxZoom,
   zoomToMultiplier,
 } from '../src/camera/zoom';
 import { ZOOM } from '../src/config';
@@ -181,5 +183,26 @@ describe('easeOutCubic', () => {
     expect(easeOutCubic(1)).toBe(1);
     expect(easeOutCubic(1.5)).toBe(1);
     expect(easeOutCubic(0.5)).toBeCloseTo(0.875);
+  });
+});
+
+describe('Android max zoom setting', () => {
+  afterEach(() => setAndroidMaxZoom(ZOOM.android.maxRatio));
+
+  it('maps multipliers with the configured max ratio', () => {
+    setAndroidMaxZoom(10);
+    const model = modelFor('android');
+    // expo-camera: ratio = zoom * maxRatio, so 2x needs zoom 0.2 on a 10x phone.
+    expect(multiplierToZoom(2, model)).toBeCloseTo(0.2);
+    expect(zoomToMultiplier(0.2, model)).toBeCloseTo(2);
+    expect(multiplierToZoom(1, model) * 10).toBeCloseTo(1);
+  });
+
+  it('ignores invalid values and leaves iOS alone', () => {
+    setAndroidMaxZoom(10);
+    setAndroidMaxZoom(NaN);
+    setAndroidMaxZoom(1);
+    expect(multiplierToZoom(2, modelFor('android'))).toBeCloseTo(0.2);
+    expect(modelFor('ios')).toBe(ZOOM.ios);
   });
 });

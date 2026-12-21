@@ -35,8 +35,19 @@ export type TableZoomModel = {
 
 export type ZoomModel = FormulaZoomModel | TableZoomModel;
 
+/**
+ * Android: expo-camera sets zoom ratio = zoom * the phone's max zoom ratio, and
+ * does not tell the app that max. It is a user setting (Settings -> Camera),
+ * defaulting to ZOOM.android.maxRatio.
+ */
+let androidMaxRatio: number = ZOOM.android.maxRatio;
+
+export function setAndroidMaxZoom(maxRatio: number): void {
+  if (Number.isFinite(maxRatio) && maxRatio > 1) androidMaxRatio = maxRatio;
+}
+
 export function modelFor(platform: ZoomPlatform): ZoomModel {
-  return platform === 'ios' ? ZOOM.ios : ZOOM.android;
+  return platform === 'ios' ? ZOOM.ios : { ...ZOOM.android, maxRatio: androidMaxRatio };
 }
 
 function clamp(value: number, min: number, max: number): number {

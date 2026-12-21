@@ -1,7 +1,9 @@
 import { File } from 'expo-file-system';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { BackHandler, View } from 'react-native';
+
+import { setAndroidMaxZoom } from './src/camera/zoom';
 
 import {
   DEFAULT_PREFS,
@@ -34,6 +36,7 @@ export default function App() {
   useEffect(() => {
     Promise.all([loadApiKey(), loadPrefs()]).then(([key, p]) => {
       setApiKey(key);
+      setAndroidMaxZoom(p.androidMaxZoom);
       setPrefsState(p);
       if (!key && !p.onboarded) setOverlay({ key: 'onboarding' });
       setReady(true);
@@ -41,6 +44,7 @@ export default function App() {
   }, []);
 
   const setPrefs = useCallback((p: Prefs) => {
+    setAndroidMaxZoom(p.androidMaxZoom);
     setPrefsState(p);
     savePrefs(p).catch(() => undefined);
   }, []);
@@ -76,6 +80,26 @@ export default function App() {
     }
     setPhoto(null);
   }, [photo]);
+
+  // Android back button: close the top screen instead of leaving the app.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (overlay !== null && overlay !== 'settings' && overlay.key === 'change') {
+        keyDismissed();
+        return true;
+      }
+      if (overlay === 'settings') {
+        setOverlay(null);
+        return true;
+      }
+      if (photo) {
+        closeEditor();
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [overlay, photo, keyDismissed, closeEditor]);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
 
