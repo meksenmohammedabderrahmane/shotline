@@ -1,0 +1,116 @@
+import { File } from 'expo-file-system';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import {
+  DEFAULT_PREFS,
+  type Prefs,
+  deleteApiKey,
+  loadApiKey,
+  loadPrefs,
+  saveApiKey,
+  savePrefs,
+} from './src/storage/settings';
+import { CameraScreen } from './src/ui/CameraScreen';
+import { EditorScreen, type Photo } from './src/ui/EditorScreen';
+import { KeyScreen } from './src/ui/KeyScreen';
+import { SettingsScreen } from './src/ui/SettingsScreen';
+
+type Overlay = null | 'settings' | { key: 'onboarding' | 'change' };
+
+/** After the key screen: back to Settings if it was opened from there. */
+function afterKey(o: Overlay): Overlay {
+  return o !== null && o !== 'settings' && o.key === 'change' ? 'settings' : null;
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false);
+  const [apiKey, setApiKey] = useState<string | null>(null);
+  const [prefs, setPrefsState] = useState<Prefs>(DEFAULT_PREFS);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+
+  useEffect(() => {
+    Promise.all([loadApiKey(), loadPrefs()]).then(([key, p]) => {
+      setApiKey(key);
+      setPrefsState(p);
+      if (!key && !p.onboarded) setOverlay({ key: 'onboarding' });
+      setReady(true);
+    });
+  }, []);
+
+  const setPrefs = useCallback((p: Prefs) => {
+    setPrefsState(p);
+    savePrefs(p).catch(() => undefined);
+  }, []);
+
+  const keySaved = useCallback(
+    async (key: string) => {
+      await saveApiKey(key);
+      setApiKey(key);
+      setPrefs({ ...prefs, onboarded: true });
+      setOverlay(afterKey);
+    },
+    [prefs, setPrefs],
+  );
+
+  const keyDismissed = useCallback(() => {
+    setPrefs({ ...prefs, onboarded: true });
+    setOverlay(afterKey);
+  }, [prefs, setPrefs]);
+
+  const removeKey = useCallback(() => {
+    deleteApiKey().catch(() => undefined);
+    setApiKey(null);
+  }, []);
+
+  const closeEditor = useCallback(() => {
+    if (photo) {
+      try {
+        // The library has its own copies; drop the cached working file.
+        new File(photo.uri).delete();
+      } catch {
+        // Already gone.
+      }
+    }
+    setPhoto(null);
+  }, [photo]);
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <CameraScreen
+        paused={photo !== null || overlay !== null}
+        onPhoto={setPhoto}
+        apiKey={apiKey}
+        aiFraming={prefs.aiFraming}
+        onToggleFraming={() => setPrefs({ ...prefs, aiFraming: !prefs.aiFraming })}
+        onOpenSettings={() => setOverlay('settings')}
+      />
+      {photo && (
+        <EditorScreen
+          photo={photo}
+          apiKey={prefs.aiEdit ? apiKey : null}
+          aiOffReason={apiKey ? 'disabled' : 'no_key'}
+          onClose={closeEditor}
+        />
+      )}
+      {overlay === 'settings' && (
+        <SettingsScreen
+          apiKey={apiKey}
+          prefs={prefs}
+          onPrefs={setPrefs}
+          onChangeKey={() => setOverlay({ key: 'change' })}
+          onRemoveKey={removeKey}
+          onClose={() => setOverlay(null)}
+        />
+      )}
+      {overlay !== null && overlay !== 'settings' && (
+        <KeyScreen mode={overlay.key} onSaved={keySaved} onDismiss={keyDismissed} />
+      )}
+      <StatusBar style="light" />
+    </View>
+  );
+}
