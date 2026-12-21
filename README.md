@@ -43,6 +43,8 @@ With a free Apple ID the app must be refreshed every 7 days: open AltStore and t
 2. Open it. Android asks you to allow installs from your browser or Files app the first time: allow it, go back, and tap **Install**.
 3. Updates install over the old version, because every release is signed with the same key.
 
+Only install Shotline APKs from this repository's Releases. The APK is signed with Expo's public debug key, so an APK from anywhere else could pose as a Shotline update.
+
 The APK is for 64-bit ARM phones (practically every Android phone from the last several years).
 
 ## Run from source with Expo Go (8 steps)

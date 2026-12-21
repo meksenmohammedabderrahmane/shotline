@@ -30,7 +30,7 @@ Run lint and typecheck before declaring any task done.
 ## Shotline constraints
 
 - Must keep running in **Expo Go** for development. Use only modules bundled in Expo Go; no packages that need a development build.
-- Release builds: `.github/workflows/ios-ipa.yml` runs `expo prebuild` + `xcodebuild` on a GitHub macOS runner and produces an unsigned `Shotline.ipa` (installed with AltStore/Sideloadly). `.github/workflows/android-apk.yml` runs `expo prebuild` + Gradle on Linux and signs `Shotline.apk` with the release key from the `ANDROID_KEYSTORE_*` repository secrets. Native config goes in `app.json`, never in committed `ios/` or `android/` folders. Never commit a keystore.
+- Release builds: `.github/workflows/ios-ipa.yml` runs `expo prebuild` + `xcodebuild` on a GitHub macOS runner and produces an unsigned `Shotline.ipa` (installed with AltStore/Sideloadly). `.github/workflows/android-apk.yml` runs `expo prebuild` + Gradle on Linux and signs `Shotline.apk` with Expo's shared debug key, or with a release key when the optional `ANDROID_KEYSTORE_*` repository secrets are set. Native config goes in `app.json`, never in committed `ios/` or `android/` folders. Never commit a keystore.
 - The app never ships an API key. The user's Gemini key lives in expo-secure-store; never log it, never commit it, send it only in the `x-goog-api-key` header.
 - The Gemini model name is the single constant `GEMINI_MODEL` in `src/config.ts`.
 

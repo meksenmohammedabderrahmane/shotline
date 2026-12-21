@@ -5,15 +5,16 @@
 #   (Actions tab -> the run -> Artifacts).
 # - Pushing a tag like v1.0.0: also attaches Shotline.apk to the GitHub Release.
 #
-# Signing: Android only installs an update over an older version when both are
-# signed with the same key. Add these repository secrets (Settings -> Secrets
-# and variables -> Actions) to sign with your own release key:
+# Signing: by default the APK is signed with Expo's shared debug key. Updates
+# install over older versions (same key every build), but that key is public,
+# so anyone could sign an APK that Android accepts as a Shotline update. To use
+# your own release key instead, add these repository secrets (Settings ->
+# Secrets and variables -> Actions):
 #   ANDROID_KEYSTORE_BASE64   base64 of the .keystore file
 #   ANDROID_KEYSTORE_PASSWORD keystore password
 #   ANDROID_KEY_ALIAS         key alias
 #   ANDROID_KEY_PASSWORD      key password
-# Without them, main builds use Expo's shared debug key (fine for testing) and
-# tag builds fail, so no release ever ships with the debug key.
+# Switching keys later means users uninstall the debug-signed app once.
 
 name: Android APK
 
@@ -52,12 +53,6 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
-
-      - name: Require the release key for tagged releases
-        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_KEY != 'true'
-        run: |
-          echo "::error::Tag builds need the ANDROID_KEYSTORE_* secrets (see the top of this file)."
-          exit 1
 
       - name: Install dependencies
         run: npm ci
@@ -101,7 +96,7 @@ jobs:
               --out Shotline.apk "$APK"
             rm -f "$RUNNER_TEMP/release.keystore"
           else
-            echo "::warning::No release key secrets; Shotline.apk is signed with Expo's shared debug key."
+            echo "No release key secrets; Shotline.apk keeps Expo's shared debug key."
             cp "$APK" Shotline.apk
           fi
           "$APKSIGNER" verify --verbose --print-certs Shotline.apk
