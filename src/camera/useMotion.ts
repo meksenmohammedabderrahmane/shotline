@@ -21,6 +21,7 @@ import { Platform } from 'react-native';
 
 import { MOTION } from '../config';
 import { Level, levelFromGravity, smoothVector } from './level';
+import { recordGravity } from './upright';
 
 const DEG = Math.PI / 180;
 
@@ -58,6 +59,7 @@ export function useMotion(live: boolean) {
           const a = m.accelerationIncludingGravity;
           if (a) {
             gravity.current = smoothVector(gravity.current, { x: a.x, y: a.y, z: a.z }, MOTION.levelSmoothing);
+            recordGravity(gravity.current);
           }
           if (liveRef.current) setTick((t) => (t + 1) % 1_000_000);
         });

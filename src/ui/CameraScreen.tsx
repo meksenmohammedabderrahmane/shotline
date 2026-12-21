@@ -1,7 +1,7 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import type { Analyzer } from '../ai/analyzer';
 import { GeminiAnalyzer } from '../ai/gemini';
@@ -73,10 +73,23 @@ export function CameraScreen({ paused, onPhoto, apiKey, aiFraming, onToggleFrami
     return () => clearTimeout(id);
   }, [toast]);
 
+  // CameraView's `active` prop is iOS-only. On Android, release the camera
+  // while the editor or a settings screen covers it (battery, heat, memory).
+  const pausedRef = useRef(paused);
+  useEffect(() => {
+    if (Platform.OS !== 'android' || pausedRef.current === paused) return;
+    pausedRef.current = paused;
+    const camera = cameraRef.current;
+    if (!camera) return;
+    (paused ? camera.pausePreview() : camera.resumePreview()).catch(() => undefined);
+  }, [paused]);
+
   const fixOnReady = startupFix.onCameraReady;
   const onCameraReady = useCallback(() => {
     fixOnReady();
     setCameraReady(true);
+    // Started behind a screen (e.g. the first-run key screen): stop right away.
+    if (Platform.OS === 'android' && pausedRef.current) cameraRef.current?.pausePreview().catch(() => undefined);
   }, [fixOnReady]);
 
   const { setResizing, setFinalZoom } = guide;

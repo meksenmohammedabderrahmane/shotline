@@ -7,8 +7,11 @@
  * takePhoto: the real photo, cropped to the chosen aspect, saved unedited to
  * the photo library and kept in the cache for the editor. Library permission is
  * asked only here, at the moment of saving.
+ *
+ * Both turn Android photos back to the portrait preview first (upright.ts).
  */
 import type { CameraView, PictureRef } from 'expo-camera';
+import { Platform } from 'react-native';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { ImageManipulatorContext, ImageRef } from 'expo-image-manipulator';
@@ -19,6 +22,15 @@ import { AnalyzerError } from '../ai/types';
 import { ANALYSIS } from '../config';
 import { type Aspect, cropRectForAspect } from './aspect';
 import { planFrame } from './framePlan';
+import { rotatedSize, uprightRotationNow } from './upright';
+
+/**
+ * Longest side of the copy the editor works on. iPhone photos (4032 px) are
+ * untouched; larger Android photos (up to 50 MP) would need several 200 MB
+ * GPU surfaces in the editor, so they are scaled down for editing. The full
+ * size original is still saved to the library.
+ */
+const MAX_EDIT_SIDE = 4096;
 
 /** Scan frames are only needed as base64; do not let them pile up in the cache. */
 function deleteQuietly(uri: string) {
@@ -50,8 +62,11 @@ export async function captureFrame(camera: CameraView, aspect: Aspect): Promise<
       shutterSound: false,
       exif: false,
     });
-    const plan = planFrame(picture.width, picture.height, aspect, ANALYSIS.frameMaxSide);
+    const turn = uprightRotationNow(Platform.OS, picture.width, picture.height);
+    const size = rotatedSize(picture.width, picture.height, turn);
+    const plan = planFrame(size.width, size.height, aspect, ANALYSIS.frameMaxSide);
     context = ImageManipulator.manipulate(picture);
+    if (turn !== 0) context.rotate(turn);
     context.crop(plan.crop).resize(plan.resize);
     image = await context.renderAsync();
     const saved = await image.saveAsync({
@@ -86,12 +101,17 @@ export async function takePhoto(camera: CameraView, aspect: Aspect): Promise<Tak
   let picture: PictureRef | null = null;
   let context: ImageManipulatorContext | null = null;
   let image: ImageRef | null = null;
+  let editContext: ImageManipulatorContext | null = null;
+  let editImage: ImageRef | null = null;
   try {
-    picture = await camera.takePictureAsync({ pictureRef: true, quality: 1, exif: true });
+    picture = await camera.takePictureAsync({ pictureRef: true, quality: 1 });
+    const turn = uprightRotationNow(Platform.OS, picture.width, picture.height);
+    const size = rotatedSize(picture.width, picture.height, turn);
     context = ImageManipulator.manipulate(picture);
-    context.crop(cropRectForAspect(picture.width, picture.height, aspect));
+    if (turn !== 0) context.rotate(turn);
+    context.crop(cropRectForAspect(size.width, size.height, aspect));
     image = await context.renderAsync();
-    const saved = await image.saveAsync({ compress: 1, format: SaveFormat.JPEG });
+    let saved = await image.saveAsync({ compress: 1, format: SaveFormat.JPEG });
 
     const permission = await requestPermissionsAsync(true);
     let savedOriginal = false;
@@ -99,6 +119,19 @@ export async function takePhoto(camera: CameraView, aspect: Aspect): Promise<Tak
       await Asset.create(saved.uri);
       savedOriginal = true;
     }
+
+    const longest = Math.max(saved.width, saved.height);
+    if (longest > MAX_EDIT_SIDE) {
+      const scale = MAX_EDIT_SIDE / longest;
+      editContext = ImageManipulator.manipulate(saved.uri);
+      editContext.resize({ width: Math.round(saved.width * scale), height: Math.round(saved.height * scale) });
+      editImage = await editContext.renderAsync();
+      const small = await editImage.saveAsync({ compress: 1, format: SaveFormat.JPEG });
+      // The library has the full-size original (when allowed); the editor uses the copy.
+      deleteQuietly(saved.uri);
+      saved = small;
+    }
+
     return {
       uri: saved.uri,
       width: saved.width,
@@ -107,6 +140,6 @@ export async function takePhoto(camera: CameraView, aspect: Aspect): Promise<Tak
       permissionDenied: !permission.granted,
     };
   } finally {
-    releaseAll([context, image, picture]);
+    releaseAll([context, image, picture, editContext, editImage]);
   }
 }
